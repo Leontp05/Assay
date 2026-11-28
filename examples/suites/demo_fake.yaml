@@ -1,0 +1,31 @@
+# A demo that needs no API key. The `fake` provider answers
+# "<model> says: <your input>", which lets you see how a run is reported.
+name: demo-fake
+description: Keyless tour of the report format
+
+providers:
+  - fake:demo-model
+
+defaults:
+  repeats: 2
+
+cases:
+  - id: greeting
+    tags: [demo]
+    input: "Hello there"
+    assert:
+      - type: contains
+        value: "Hello there"
+      - type: regex
+        value: "^demo-model says: "
+      - type: max-length
+        value: 200
+      - type: latency-under
+        value: 5000
+
+  - id: deliberate-failure
+    tags: [intentional-failure]
+    input: "This case fails on purpose"
+    assert:
+      - type: contains
+        value: "a phrase the fake provider never says"

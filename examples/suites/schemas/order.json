@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "required": ["order_id", "city", "ship_date"],
+  "properties": {
+    "order_id": { "type": "string" },
+    "city": { "type": "string" },
+    "ship_date": { "type": "string" }
+  }
+}
