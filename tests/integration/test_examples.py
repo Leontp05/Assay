@@ -14,6 +14,13 @@ from assaykit.providers.openai import OpenAIProvider
 from assaykit.providers.registry import create_provider
 
 runner = CliRunner()
+
+
+def flat(text: str) -> str:
+    """Rich soft-wraps captured output at the console width; compare on flattened text."""
+    return " ".join(text.split())
+
+
 SUITES = Path(__file__).resolve().parents[2] / "examples" / "suites"
 
 
@@ -32,19 +39,19 @@ def test_support_suite_resolves_its_file_references() -> None:
 def test_demo_suite_runs_without_any_api_key() -> None:
     result = runner.invoke(cli.app, ["run", str(SUITES / "demo_fake.yaml")])
     assert result.exit_code == 1  # one case fails on purpose
-    assert "demo-fake" in result.output
-    assert "2/4 passed" in result.output  # 2 cases x 2 repeats; one case always fails
-    assert "deliberate-failure" in result.output
+    assert "demo-fake" in flat(result.output)
+    assert "2/4 passed" in flat(result.output)  # 2 cases x 2 repeats; one case always fails
+    assert "deliberate-failure" in flat(result.output)
 
 
 def test_demo_suite_passes_when_only_the_passing_case_is_selected() -> None:
     path = str(SUITES / "demo_fake.yaml")
     passing = runner.invoke(cli.app, ["run", path, "--tag", "demo"])
     assert passing.exit_code == 0
-    assert "2/2 passed" in passing.output  # 1 case x 2 repeats
+    assert "2/2 passed" in flat(passing.output)  # 1 case x 2 repeats
     nothing = runner.invoke(cli.app, ["run", path, "--tag", "absent-tag"])
     assert nothing.exit_code == 1
-    assert "no cases match" in nothing.output
+    assert "no cases match" in flat(nothing.output)
 
 
 def test_support_suite_providers_build_from_environment(monkeypatch) -> None:

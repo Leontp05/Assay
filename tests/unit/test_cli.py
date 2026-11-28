@@ -12,6 +12,12 @@ from assaykit.providers.fake import FakeProvider
 
 runner = CliRunner()
 
+
+def flat(text: str) -> str:
+    """Rich soft-wraps captured output at the console width; compare on flattened text."""
+    return " ".join(text.split())
+
+
 SUITE = """
 name: cli-suite
 providers: [fake:a, fake:b]
@@ -56,21 +62,21 @@ def fake_providers(monkeypatch: pytest.MonkeyPatch) -> list[FakeProvider]:
 def test_passing_cases_exit_zero(suite_path: Path, fake_providers) -> None:
     result = runner.invoke(cli.app, ["run", str(suite_path), "--tag", "keep"])
     assert result.exit_code == 0, result.output
-    assert "PASS" in result.output
-    assert "2/2 passed" in result.output  # one case, two providers
+    assert "PASS" in flat(result.output)
+    assert "2/2 passed" in flat(result.output)  # one case, two providers
 
 
 def test_a_failure_exits_one_and_explains_why(suite_path: Path, fake_providers) -> None:
     result = runner.invoke(cli.app, ["run", str(suite_path)])
     assert result.exit_code == 1
     assert "FAIL" in result.output
-    assert "does not contain 'apple'" in result.output
-    assert "2/4 passed" in result.output
+    assert "does not contain 'apple'" in flat(result.output)
+    assert "2/4 passed" in flat(result.output)
 
 
 def test_verbose_prints_the_output(suite_path: Path, fake_providers) -> None:
     result = runner.invoke(cli.app, ["run", str(suite_path), "--verbose"])
-    assert "a banana split" in result.output
+    assert "a banana split" in flat(result.output)
 
 
 def test_models_option_overrides_the_suite(suite_path: Path, fake_providers) -> None:
@@ -78,26 +84,26 @@ def test_models_option_overrides_the_suite(suite_path: Path, fake_providers) -> 
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0, result.output
     assert len(fake_providers) == 1
-    assert "fake:only-one" in result.output
+    assert "fake:only-one" in flat(result.output)
 
 
 def test_repeat_option_runs_each_case_more_than_once(suite_path: Path, fake_providers) -> None:
     result = runner.invoke(cli.app, ["run", str(suite_path), "--repeat", "3", "--tag", "keep"])
     assert result.exit_code == 0, result.output
-    assert "6/6 passed" in result.output  # one case, two providers, three repeats
+    assert "6/6 passed" in flat(result.output)  # one case, two providers, three repeats
 
 
 def test_tag_matching_nothing_is_an_error(suite_path: Path, fake_providers) -> None:
     result = runner.invoke(cli.app, ["run", str(suite_path), "--tag", "nope"])
     assert result.exit_code == 1
-    assert "no cases match" in result.output
+    assert "no cases match" in flat(result.output)
 
 
 def test_invalid_suite_reports_the_field(suite_path: Path, fake_providers) -> None:
     suite_path.write_text(SUITE.replace("type: contains", "type: vibes"), encoding="utf-8")
     result = runner.invoke(cli.app, ["run", str(suite_path)])
     assert result.exit_code == 1
-    assert "cases.0.assert.0" in result.output
+    assert "cases.0.assert.0" in flat(result.output)
 
 
 def test_missing_provider_key_is_reported(suite_path: Path, monkeypatch) -> None:
@@ -107,7 +113,7 @@ def test_missing_provider_key_is_reported(suite_path: Path, monkeypatch) -> None
     monkeypatch.setattr(cli, "create_provider", factory)
     result = runner.invoke(cli.app, ["run", str(suite_path)])
     assert result.exit_code == 1
-    assert "OPENAI_API_KEY" in result.output
+    assert "OPENAI_API_KEY" in flat(result.output)
 
 
 def test_providers_are_closed_after_a_run(suite_path: Path, monkeypatch) -> None:
@@ -154,5 +160,5 @@ def test_init_creates_a_runnable_suite(tmp_path: Path, fake_providers) -> None:
     monkeypatch_text = created.read_text(encoding="utf-8").replace("openai:gpt-4o-mini", "fake:x")
     created.write_text(monkeypatch_text, encoding="utf-8")
     again = runner.invoke(cli.app, ["init", str(tmp_path)])
-    assert "left alone" in again.output
+    assert "left alone" in flat(again.output)
     assert created.read_text(encoding="utf-8") == monkeypatch_text
